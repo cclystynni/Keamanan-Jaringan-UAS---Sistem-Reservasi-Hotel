@@ -1,0 +1,8 @@
+# HertzBeat Security Configuration
+auth:
+  enabled: true
+  # Default admin account
+  accounts:
+    - appId: admin
+      credential: hertzbeat
+      role: [admin]

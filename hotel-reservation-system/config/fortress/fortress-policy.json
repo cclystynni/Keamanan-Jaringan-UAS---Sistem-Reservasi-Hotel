@@ -1,0 +1,68 @@
+{
+  "version": "1.0",
+  "description": "Hotel Reservation System RBAC Policy",
+  "roles": [
+    {
+      "name": "admin",
+      "description": "System Administrator",
+      "parents": [],
+      "permissions": [
+        "room:create",
+        "room:read",
+        "room:update",
+        "room:delete",
+        "reservation:create",
+        "reservation:read",
+        "reservation:update",
+        "reservation:delete",
+        "user:create",
+        "user:read",
+        "user:update",
+        "user:delete",
+        "dashboard:admin",
+        "checkin:perform",
+        "checkout:perform",
+        "report:view",
+        "logs:view",
+        "settings:manage"
+      ]
+    },
+    {
+      "name": "receptionist",
+      "description": "Hotel Receptionist",
+      "parents": ["customer"],
+      "permissions": [
+        "room:read",
+        "reservation:create",
+        "reservation:read",
+        "reservation:update",
+        "dashboard:receptionist",
+        "checkin:perform",
+        "checkout:perform"
+      ]
+    },
+    {
+      "name": "customer",
+      "description": "Hotel Customer",
+      "parents": [],
+      "permissions": [
+        "room:read",
+        "reservation:create",
+        "reservation:read",
+        "reservation:cancel",
+        "dashboard:customer"
+      ]
+    }
+  ],
+  "constraints": {
+    "session": {
+      "maxConcurrent": 1,
+      "timeoutMinutes": 60
+    },
+    "password": {
+      "minLength": 8,
+      "requireComplexity": true,
+      "maxAgeDays": 90
+    }
+  }
+}

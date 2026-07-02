@@ -1,0 +1,13 @@
+# SkyWalking Agent Configuration for Node.js
+agent:
+  service_name: "hotel-reservation-system"
+  backend_service: "skywalking-oap:11800"
+
+# Tracing configuration
+tracing:
+  sampling:
+    rate: 1.0  # 100% sampling for demo
+
+# Logging configuration
+logging:
+  level: INFO

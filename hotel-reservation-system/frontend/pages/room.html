@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rooms - Hotel Reservation</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<nav class="navbar navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand" href="../index.html">
+            <i class="bi bi-building"></i> Hotel Reservation
+        </a>
+
+        <button class="btn btn-danger" onclick="auth.logout()">
+            Logout
+        </button>
+    </div>
+</nav>
+
+<div class="container mt-5">
+    <h2 class="mb-4">
+        <i class="bi bi-door-open"></i> Available Rooms
+    </h2>
+
+    <div id="roomContainer" class="row">
+        <div class="text-center">
+            <div class="spinner-border"></div>
+        </div>
+    </div>
+</div>
+
+<script src="../js/auth.js"></script>
+
+<script>
+async function loadRooms() {
+    try {
+        const response = await fetch(
+            "http://localhost:3000/api/rooms?status=available"
+        );
+
+        const result = await response.json();
+
+        const container = document.getElementById("roomContainer");
+
+        if (!result.success) {
+            container.innerHTML =
+                `<div class="alert alert-danger">
+                    Failed to load rooms
+                </div>`;
+            return;
+        }
+
+        container.innerHTML = "";
+
+        result.data.forEach(room => {
+            container.innerHTML += `
+                <div class="col-md-4 mb-4">
+                    <div class="card shadow">
+                        <div class="card-body">
+                            <h5>Room ${room.room_number}</h5>
+
+                            <p>
+                                Type: ${room.room_type}<br>
+                                Capacity: ${room.capacity} Guests<br>
+                                Floor: ${room.floor}
+                            </p>
+
+                            <h6 class="text-primary">
+                                $${room.price_per_night}/night
+                            </h6>
+
+                            <button class="btn btn-primary w-100">
+                                Book Now
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+
+    } catch (error) {
+        console.error(error);
+
+        document.getElementById("roomContainer").innerHTML =
+            `<div class="alert alert-danger">
+                Backend API not reachable
+            </div>`;
+    }
+}
+
+loadRooms();
+</script>
+
+</body>
+</html>

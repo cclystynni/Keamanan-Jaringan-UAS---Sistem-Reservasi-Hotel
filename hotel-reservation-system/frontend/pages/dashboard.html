@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Hotel Reservation</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="../index.html"><i class="bi bi-building"></i> Hotel Reservation</a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto" id="navMenu"></ul>
+                <ul class="navbar-nav" id="authMenu"></ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-4">
+        <h2><i class="bi bi-speedometer2"></i> Dashboard</h2>
+        
+        <!-- Stats Cards -->
+        <div class="row mt-4">
+            <div class="col-md-3">
+                <div class="card dashboard-card">
+                    <div class="card-body text-center">
+                        <i class="bi bi-building display-4 text-primary"></i>
+                        <div class="stat-number" id="totalRooms">-</div>
+                        <div class="text-muted">Total Rooms</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card dashboard-card">
+                    <div class="card-body text-center">
+                        <i class="bi bi-check-circle display-4 text-success"></i>
+                        <div class="stat-number" id="availableRooms">-</div>
+                        <div class="text-muted">Available</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card dashboard-card">
+                    <div class="card-body text-center">
+                        <i class="bi bi-calendar-check display-4 text-warning"></i>
+                        <div class="stat-number" id="totalReservations">-</div>
+                        <div class="text-muted">Reservations</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card dashboard-card">
+                    <div class="card-body text-center">
+                        <i class="bi bi-currency-dollar display-4 text-info"></i>
+                        <div class="stat-number" id="totalRevenue">-</div>
+                        <div class="text-muted">Revenue</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Security Monitoring -->
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-danger text-white">
+                        <i class="bi bi-exclamation-triangle"></i> Security Alerts
+                    </div>
+                    <div class="card-body" id="securityAlerts">
+                        Loading...
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <i class="bi bi-activity"></i> Activity Logs
+                    </div>
+                    <div class="card-body">
+                        <div id="activityLogs" style="max-height: 300px; overflow-y: auto;">
+                            Loading...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/main.js"></script>
+    <script>
+        // Check access
+        if (!auth.isAuthenticated() || !auth.hasRole('admin', 'receptionist')) {
+            window.location.href = 'login.html';
+        }
+
+        async function loadDashboard() {
+    const stats = await apiCall('/dashboard/stats');
+
+    console.log("DASHBOARD DATA:", stats);
+
+    if (stats) {
+        document.getElementById('totalRooms').textContent =
+            stats.data.roomStats.totalRooms;
+
+        document.getElementById('availableRooms').textContent =
+            stats.data.roomStats.availableRooms;
+
+        document.getElementById('totalReservations').textContent =
+            stats.data.reservationStats.totalReservations;
+
+        document.getElementById('totalRevenue').textContent =
+            '$' + parseFloat(stats.data.revenueStats.totalRevenue).toFixed(2);
+    }
+}
+
+        async function loadSecurityAlerts() {
+            const logs = await apiCall('/dashboard/logs');
+            if (logs) {
+                const suspicious = logs.data.suspicious;
+                let alertsHtml = '';
+                
+                if (suspicious.totalSuspicious === 0) {
+                    alertsHtml = '<div class="alert alert-success">No suspicious activity detected</div>';
+                } else {
+                    if (suspicious.failedLogins.length > 0) {
+                        alertsHtml += `<div class="alert alert-danger">
+                            <strong>Brute Force Attempts:</strong><br>`;
+                        suspicious.failedLogins.forEach(item => {
+                            alertsHtml += `IP: ${item.ip_address} - ${item.attempt_count} attempts<br>`;
+                        });
+                        alertsHtml += '</div>';
+                    }
+                    if (suspicious.unauthorizedAccess.length > 0) {
+                        alertsHtml += `<div class="alert alert-warning">
+                            <strong>Unauthorized Access:</strong><br>`;
+                        suspicious.unauthorizedAccess.forEach(item => {
+                            alertsHtml += `User: ${item.user_id} from ${item.ip_address} - ${item.attempt_count} attempts<br>`;
+                        });
+                        alertsHtml += '</div>';
+                    }
+                }
+                
+                document.getElementById('securityAlerts').innerHTML = alertsHtml;
+                
+                // Activity logs
+                const logsHtml = logs.data.logs.slice(0, 20).map(log => `
+                    <div class="log-entry mb-2 p-2 border-bottom">
+                        <span class="badge bg-${log.severity === 'critical' ? 'danger' : log.severity === 'warning' ? 'warning' : 'info'}">${log.severity}</span>
+                        <small class="text-muted">${new Date(log.created_at).toLocaleString()}</small><br>
+                        <strong>${log.action}</strong> - ${log.resource} ${log.resource_id || ''}
+                    </div>
+                `).join('');
+                
+                document.getElementById('activityLogs').innerHTML = logsHtml;
+            }
+        }
+
+        loadDashboard();
+        loadSecurityAlerts();
+        setInterval(loadSecurityAlerts, 30000); // Refresh every 30 seconds
+    </script>
+</body>
+</html>

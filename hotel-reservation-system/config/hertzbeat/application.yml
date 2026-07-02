@@ -1,0 +1,64 @@
+server:
+  port: 1157
+
+spring:
+  datasource:
+    driver-class-name: org.h2.Driver
+    url: jdbc:h2:file:./data/hertzbeat
+    username: sa
+    password: 
+
+# Monitor configuration
+manager:
+  monitor:
+    # Monitor hotel backend
+    - name: hotel-backend
+      host: backend
+      port: 3000
+      protocol: http
+      # Health check
+      health:
+        url: /health
+        interval: 30s
+      # Metrics
+      metrics:
+        - name: response_time
+          url: /api/rooms
+        - name: error_rate
+          url: /api/rooms
+    # Monitor APISIX
+    - name: hotel-apisix
+      host: apisix
+      port: 9080
+      protocol: http
+      health:
+        url: /
+        interval: 30s
+    # Monitor MySQL
+    - name: hotel-mysql
+      host: mysql
+      port: 3306
+      protocol: jdbc
+      health:
+        interval: 60s
+
+# Alert configuration
+alerter:
+  # Alert when response time > 2s
+  - alert: slow_response
+    expr: response_time > 2000
+    for: 1m
+    severity: warning
+    summary: "Slow response detected"
+  # Alert when error rate > 5%
+  - alert: high_error_rate
+    expr: error_rate > 0.05
+    for: 2m
+    severity: critical
+    summary: "High error rate detected"
+  # Alert when service down
+  - alert: service_down
+    expr: up == 0
+    for: 0m
+    severity: critical
+    summary: "Service is down"

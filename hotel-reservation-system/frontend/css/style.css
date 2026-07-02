@@ -1,0 +1,125 @@
+:root {
+    --primary-color: #2c3e50;
+    --secondary-color: #3498db;
+    --success-color: #27ae60;
+    --warning-color: #f39c12;
+    --danger-color: #e74c3c;
+}
+
+body {
+    background-color: #f8f9fa;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.hero-section {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: white;
+    margin-bottom: 2rem;
+}
+
+.security-badges .badge {
+    font-size: 0.9rem;
+    padding: 0.5rem 1rem;
+    margin: 0.25rem;
+}
+
+.feature-card {
+    border: none;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    transition: transform 0.3s;
+}
+
+.feature-card:hover {
+    transform: translateY(-5px);
+}
+
+.room-card {
+    border: none;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    margin-bottom: 1.5rem;
+}
+
+.room-card .card-img-top {
+    height: 200px;
+    object-fit: cover;
+}
+
+.status-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-weight: bold;
+}
+
+.status-available { background: var(--success-color); color: white; }
+.status-occupied { background: var(--danger-color); color: white; }
+.status-maintenance { background: var(--warning-color); color: white; }
+
+.login-container {
+    max-width: 400px;
+    margin: 3rem auto;
+}
+
+.dashboard-card {
+    border: none;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    border-radius: 10px;
+}
+
+.stat-number {
+    font-size: 2.5rem;
+    font-weight: bold;
+    color: var(--secondary-color);
+}
+
+.security-alert {
+    border-left: 4px solid var(--danger-color);
+    background: #fff5f5;
+}
+
+.log-entry {
+    font-family: monospace;
+    font-size: 0.85rem;
+}
+
+/* Demo mode toggle */
+.demo-toggle {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 1000;
+}
+
+.demo-toggle .btn {
+    border-radius: 30px;
+    padding: 0.75rem 1.5rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+}
+
+/* Before/After demo panels */
+.demo-panel {
+    border: 2px dashed #ccc;
+    border-radius: 10px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+}
+
+.demo-panel.before {
+    border-color: var(--danger-color);
+    background: #fff5f5;
+}
+
+.demo-panel.after {
+    border-color: var(--success-color);
+    background: #f5fff5;
+}
+
+.demo-panel h6 {
+    font-weight: bold;
+    margin-bottom: 0.5rem;
+}
+
+.demo-panel.before h6 { color: var(--danger-color); }
+.demo-panel.after h6 { color: var(--success-color); }

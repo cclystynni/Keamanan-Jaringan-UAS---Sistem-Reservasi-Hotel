@@ -1,0 +1,165 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: hotel-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: hotel_reservation
+      MYSQL_USER: hotel_user
+      MYSQL_PASSWORD: hotel_password
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+    ports:
+      - "3307:3306"
+    networks:
+      - hotel-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: hotel-backend
+    restart: unless-stopped
+    healthcheck:     
+      disable: true
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      - NODE_ENV=production
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_USER=hotel_user
+      - DB_PASSWORD=hotel_password
+      - DB_NAME=hotel_reservation
+    ports:
+      - "3000:3000"
+    networks:
+      - hotel-network
+    volumes:
+      - backend_logs:/app/logs
+
+  # ============================================
+  # Apache APISIX (API Gateway)
+  # ============================================
+  apisix:
+    image: apache/apisix:3.8.0-debian
+    container_name: hotel-apisix
+    restart: unless-stopped
+    depends_on:
+      - etcd
+      - backend
+    volumes:
+      - ./config/apisix/apisix.yaml:/usr/local/apisix/conf/apisix.yaml:ro
+      - ./config/apisix/config.yaml:/usr/local/apisix/conf/config.yaml:ro
+    ports:
+      - "9080:9080"    # Proxy port
+      - "9180:9180"    # Admin API
+    networks:
+      - hotel-network
+
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.14
+    container_name: hotel-etcd
+    restart: unless-stopped
+    command:
+      - /usr/local/bin/etcd
+      - --advertise-client-urls=http://0.0.0.0:2379
+      - --listen-client-urls=http://0.0.0.0:2379
+    volumes:
+      - etcd_data:/etcd_data
+    ports:
+      - "2379:2379"
+    networks:
+      - hotel-network
+
+  # ============================================
+  # Apache SkyWalking (Monitoring & Tracing)
+  # ============================================
+  skywalking-oap:
+    image: apache/skywalking-oap-server:9.7.0
+    container_name: hotel-skywalking-oap
+    restart: unless-stopped
+    environment:
+      - JAVA_OPTS=-Xms512m -Xmx512m  # <--- MEMBATASI RAM SKYWALKING AGAR TIDAK CRASH
+      - SW_STORAGE=mysql
+      - SW_JDBC_URL=jdbc:mysql://mysql:3306/hotel_reservation
+      - SW_DATA_SOURCE_USER=hotel_user
+      - SW_DATA_SOURCE_PASSWORD=hotel_password
+    ports:
+      - "12800:12800"  # REST API
+      - "11800:11800"  # gRPC
+    networks:
+      - hotel-network
+    depends_on:
+      mysql:
+        condition: service_healthy # <--- MENUNGGU MYSQL BENAR-BENAR SEHAT BARU JALAN
+
+  skywalking-ui:
+    image: apache/skywalking-ui:9.7.0
+    container_name: hotel-skywalking-ui
+    restart: unless-stopped
+    environment:
+      - SW_OAP_ADDRESS=http://skywalking-oap:12800
+    ports:
+      - "8080:8080"
+    networks:
+      - hotel-network
+    depends_on:
+      - skywalking-oap
+
+  # ============================================
+  # HertzBeat (Monitoring & Alerting)
+  # ============================================
+  hertzbeat:
+    image: apache/hertzbeat:v1.6.0
+    container_name: hotel-hertzbeat
+    restart: unless-stopped
+    environment:
+      - _JAVA_OPTIONS=-Xms512m -Xmx512m # <--- MEMBATASI RAM HERTZBEAT
+      - TZ=Asia/Jakarta
+    volumes:
+      - ./config/hertzbeat/application.yml:/opt/hertzbeat/config/application.yml
+      - ./config/hertzbeat/sureness.yml:/opt/hertzbeat/config/sureness.yml
+      - hertzbeat_data:/opt/hertzbeat/data
+    ports:
+      - "1157:1157"    # Web UI
+      - "1158:1158"    # Cluster
+    networks:
+      - hotel-network
+
+  # ============================================
+  # Frontend (Nginx)
+  # ============================================
+  frontend:
+    image: nginx:alpine
+    container_name: hotel-frontend
+    restart: unless-stopped
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+      - ./config/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "80:80"
+    networks:
+      - hotel-network
+    depends_on:
+      - backend
+
+volumes:
+  mysql_data:
+  etcd_data:       # <--- Deklarasi volume diperbaiki di sini
+  backend_logs:
+  hertzbeat_data:
+
+networks:
+  hotel-network:
+    driver: bridge

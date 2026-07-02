@@ -1,0 +1,129 @@
+routes:
+  - uri: /api/auth/login
+    upstream:
+      type: roundrobin
+      nodes:
+        "backend:3000": 1
+    plugins:
+      limit-count:
+        count: 5
+        time_window: 60
+        rejected_code: 429
+        key: consumer_name
+      request-id:
+        include_in_response: true
+
+  - uri: /api/auth/register
+    upstream:
+      type: roundrobin
+      nodes:
+        "backend:3000": 1
+    plugins:
+      limit-count:
+        count: 3
+        time_window: 60
+        rejected_code: 429
+
+  - uri: /api/rooms
+    methods: [GET]
+    upstream:
+      type: roundrobin
+      nodes:
+        "backend:3000": 1
+    plugins:
+      limit-count:
+        count: 100
+        time_window: 60
+        rejected_code: 429
+
+  - uri: /api/rooms/*
+    methods: [GET]
+    upstream:
+      type: roundrobin
+      nodes:
+        "backend:3000": 1
+
+  # ============================================
+  # Protected Routes (JWT Authentication Required)
+  # ============================================
+  - uri: /api/auth/*
+    upstream:
+      type: roundrobin
+      nodes:
+        "backend:3000": 1
+    plugins:
+      jwt-auth:
+        key: hotel-jwt-key
+        secret: your-super-secret-jwt-key-change-in-production-2026
+      limit-count:
+        count: 1000
+        time_window: 60
+        rejected_code: 429
+
+  - uri: /api/reservations
+    upstream:
+      type: roundrobin
+      nodes:
+        "backend:3000": 1
+
+    plugins:
+      limit-count:
+        count: 50
+        time_window: 60
+        rejected_code: 429
+
+  - uri: /api/reservations/*
+    upstream:
+      type: roundrobin
+      nodes:
+        "backend:3000": 1
+
+  - uri: /api/dashboard/*
+    upstream:
+      type: roundrobin
+      nodes:
+        "backend:3000": 1
+
+    plugins:
+      limit-count:
+        count: 100
+        time_window: 60
+        rejected_code: 429
+
+  # ============================================
+  # Global Security Plugins
+  # ============================================
+global_rules:
+  - id: 1
+    plugins:
+      # Layer 7: Rate Limiting
+      limit-req:
+        rate: 100
+        burst: 150
+        rejected_code: 429
+        key: remote_addr
+      
+      # Layer 7: Request ID for tracing
+      request-id:
+        include_in_response: true
+      
+      # Layer 7: CORS
+      cors:
+        allow_origins: "*"
+        allow_methods: "GET, POST, PUT, DELETE, OPTIONS"
+        allow_headers: "DNT,X-CustomHeader,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Authorization"
+        max_age: 86400
+      
+      # SkyWalking tracing
+      skywalking:
+        sample_ratio: 1
+
+consumers:
+  - username: anonymous
+    plugins:
+      limit-count:
+        count: 10
+        time_window: 60
+        rejected_code: 429
+
+#END
