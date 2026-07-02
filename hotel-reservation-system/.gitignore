@@ -1,0 +1,22 @@
+# Node.js
+node_modules/
+
+# Environment
+.env
+
+# Logs
+logs/
+*.log
+
+# Docker volume
+mysql-data/
+
+# VS Code
+.vscode/
+
+# IntelliJ
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
